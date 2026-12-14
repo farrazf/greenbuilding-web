@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ruang Tim 03, Green Building</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="ident">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M4 28V12l12-8 12 8v16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M16 28c0-6 3-10 8-11-1 6-3.5 9.5-8 11zm0 0c0-4-2-7-6-8 .6 4.4 2.6 7 6 8z" fill="currentColor"/>
+      </svg>
+      <div>
+        <h1>Ruang Tim 03</h1>
+        <p>Green Building, pemantauan radar HLK-LD2450</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Halaman">
+      <button role="tab" class="tab active" data-tab="live" aria-selected="true">Ruangan</button>
+      <button role="tab" class="tab" data-tab="test" aria-selected="false">Pengujian</button>
+      <button role="tab" class="tab" data-tab="data" aria-selected="false">Dataset untuk AI</button>
+    </nav>
+    <div class="connections" id="connections" tabindex="-1" role="group" aria-label="Koneksi perangkat">
+      <div class="conn" id="firebaseStatus">
+        <span class="dot"></span><strong>Firebase</strong>
+        <span class="meta">Memeriksa…</span>
+      </div>
+      <div class="conn" id="radarStatus">
+        <span class="dot"></span><strong>ESP32 1 · Radar</strong>
+        <span class="meta">Offline</span>
+      </div>
+      <div class="conn" id="controlStatus">
+        <span class="dot"></span><strong>ESP32 2 · Kontrol</strong>
+        <span class="meta">Offline</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="tab-live" class="tabpane">
+    <section class="room">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2>Radar</h2>
+          <button class="btn quiet small" id="editZones" aria-expanded="false">Atur zona</button>
+        </div>
+        <div class="zone-editor">
+          <div class="sheet-tools">
+            <div class="seg" id="zoneTools" role="group" aria-label="Alat zona">
+              <button data-tool="" class="on">Pilih orang</button>
+              <button data-tool="room">Gambar ruangan</button>
+              <button data-tool="line">Garis pintu</button>
+              <button data-tool="block">Blokir area</button>
+              <button data-tool="blind">Tandai blind spot</button>
+            </div>
+            <label class="check"><input type="checkbox" id="showAnom"> Lihat anomali</label>
+          </div>
+          <p class="hint" id="toolHint">Klik titik orang di radar untuk memblokirnya jika itu anomali.</p>
+        </div>
+        <div class="radar-wrap">
+          <canvas id="radar" aria-label="Denah radar dengan posisi orang"></canvas>
+          <div id="radarTip" class="tooltip" hidden></div>
+          <div id="targetPop" class="popover" hidden></div>
+        </div>
+        <ul class="key" id="radarLegend"></ul>
+
+        <details class="zones zone-editor" id="zonesBox" open>
+          <summary><span>Zona</span><span class="muted" id="zoneSummary"></span></summary>
+          <table class="tbl" id="zoneTbl"></table>
+          <div class="zone-actions">
+            <button class="btn quiet" id="zoneCancel" hidden>Batalkan perubahan</button>
+            <button class="btn" id="zoneSave" hidden>Simpan zona</button>
+          </div>
+        </details>
+
+        <table class="tbl targets" id="targetTbl">
+          <thead><tr><th>Orang</th><th>Posisi</th><th>X</th><th>Y</th><th>Jarak</th><th>Sudut</th><th>Gerak</th></tr></thead>
+          <tbody><tr><td colspan="7" class="muted">Tidak ada orang terdeteksi</td></tr></tbody>
+        </table>
+      </div>
+
+      <aside class="board" aria-label="Status dan kontrol ruangan">
+        <div class="occupancy">
+          <div class="occupancy-head">
+            <p class="count"><span id="kIn">–</span></p>
+            <a id="adviceJump" href="#rekomendasi">
+              <span>Lihat saran</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v13m-6-6 6 6 6-6"/></svg>
+            </a>
+          </div>
+          <p class="count-label">orang di dalam ruangan</p>
+          <p class="occ-note"><span id="kPresence">Menunggu data radar.</span> <span id="kDetails" hidden><span id="kOut">–</span> di luar, <span id="kBlocked">–</span> anomali disaring.</span> <span id="kRoomHint"></span></p>
+          <div class="line-panel" id="linePanel" tabindex="-1" data-role="radar" hidden>
+            <p class="line-stats"><span><b id="lEnter">0</b>masuk</span><span><b id="lExit">0</b>keluar</span><span id="lSeen"></span></p>
+            <div class="count-adjust" role="group" aria-label="Koreksi jumlah orang">
+              <button type="button" data-add="-1" aria-label="Kurangi satu orang">−1</button>
+              <button type="button" data-add="1" aria-label="Tambah satu orang">+1</button>
+              <button type="button" id="countZero">Nolkan</button>
+            </div>
+          </div>
+        </div>
+
+        <dl class="readings" id="readings" tabindex="-1">
+          <div><dt>Suhu</dt><dd><span id="kTemp">–</span><small>°C</small></dd><dd class="sub test" id="kTempSub"></dd></div>
+          <div><dt>Daya lampu</dt><dd><span id="kPower">–</span><small>W</small></dd><dd class="sub" id="kVI"></dd></div>
+          <div><dt>Energi kumulatif</dt><dd><span id="kEnergy">–</span><small>Wh</small></dd></div>
+          <div class="sensor-note" id="sensorNote" hidden>
+            <dt id="sensorHint"></dt><dd id="sensorList"></dd>
+          </div>
+        </dl>
+
+        <div class="device" id="lampBox" tabindex="-1" data-role="control">
+          <div class="device-head">
+            <div><h3>Lampu</h3><span id="lampState" class="state">–</span></div>
+            <label class="auto-switch"><span>Otomatis</span><input type="checkbox" role="switch" data-dev="lamp"><i aria-hidden="true"></i></label>
+          </div>
+          <div class="manual-only lamp-buttons" role="group" aria-label="Lampu manual">
+            <button id="lampOn">Nyalakan</button><button id="lampOff">Matikan</button>
+          </div>
+          <p class="explain" id="lampRule">Nyala bila ada minimal 1 orang di dalam. Mati <b id="noteTimeout">10</b> detik setelah ruangan kosong.</p>
+        </div>
+
+        <div class="device" id="fanBox" tabindex="-1" data-role="control">
+          <div class="device-head">
+            <div><h3>Kipas</h3><span id="fanState" class="state">–</span></div>
+            <label class="auto-switch"><span>Otomatis</span><input type="checkbox" role="switch" data-dev="fan"><i aria-hidden="true"></i></label>
+          </div>
+          <label class="manual-only speed">
+            <span class="speed-row"><span>Kecepatan</span><b><span id="fanVal">0</span>%</b></span>
+            <input type="range" id="fanSlider" min="0" max="100" step="5" value="0">
+          </label>
+          <div class="explain rule-wrap">
+            <table class="rules" id="fanRules">
+              <thead><tr><th></th><th>&lt; <span class="nCrowd">3</span> orang</th><th>≥ <span class="nCrowd">3</span> orang</th></tr></thead>
+              <tbody>
+                <tr><th>&lt; <span class="nHot">28</span>°C</th><td data-rule="sejuk_sepi">Mati</td><td data-rule="sejuk_ramai">Pelan <small id="rSlow">40%</small></td></tr>
+                <tr><th>≥ <span class="nHot">28</span>°C</th><td data-rule="panas_sepi">Sedang <small id="rMid">70%</small></td><td data-rule="panas_ramai">Cepat <small id="rFast">100%</small></td></tr>
+              </tbody>
+            </table>
+            <p class="rule-note" id="fanRuleNote">Ruangan kosong: kipas mati.</p>
+            <div class="temp-test" id="tempTest">
+              <label class="auto-switch"><span>Suhu uji</span><input type="checkbox" role="switch" id="tempTestOn"><i aria-hidden="true"></i></label>
+              <div class="stepper" role="group" aria-label="Nilai suhu uji">
+                <button type="button" data-step="-0.5" aria-label="Turunkan 0,5 °C">−</button>
+                <input type="number" id="tempTestVal" step="0.5" min="0" max="60" value="28.0" aria-label="Suhu uji dalam °C"><span>°C</span>
+                <button type="button" data-step="0.5" aria-label="Naikkan 0,5 °C">+</button>
+              </div>
+            </div>
+            <p class="rule-note" id="tempTestNote">Pakai suhu buatan untuk menguji aturan kipas tanpa memanaskan ruangan.</p>
+          </div>
+        </div>
+
+      </aside>
+
+      <section class="advice" id="rekomendasi" aria-labelledby="adviceTitle" tabindex="-1">
+        <div class="advice-head">
+          <h2 id="adviceTitle">Rekomendasi penanganan</h2>
+          <span id="adviceSummary" role="status" hidden></span>
+        </div>
+        <div class="advice-row" data-topic="room">
+          <h3>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8l9-6 9 6v13H3Z"/><path d="M10 12v3.3a2 2 0 1 0 4 0V10a2 2 0 1 0-4 0v2Z"/></svg>
+            Kondisi ruangan
+          </h3>
+          <div><strong></strong><p></p></div>
+          <a hidden></a>
+        </div>
+        <div class="advice-row" data-topic="energy">
+          <h3>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C1 6 13 7 21 3c0 9-2 19-14 16M3 22l12-12"/></svg>
+            Hemat energi
+          </h3>
+          <div><strong></strong><p></p></div>
+          <a hidden></a>
+        </div>
+        <div class="advice-row" data-topic="devices">
+          <h3>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 12l2 2 4-4"/></svg>
+            Perangkat
+          </h3>
+          <div><strong></strong><p></p></div>
+          <a hidden></a>
+        </div>
+      </section>
+    </section>
+
+    <details class="settings" id="settingsBox">
+      <summary><h2>Pengaturan perangkat</h2></summary>
+      <div class="settings-forms">
+      <form class="form" data-role="radar">
+        <h4>ESP32 1 · Radar dan LCD</h4>
+        <label>Kecerahan teks dan titik LCD (20–100%)<input type="number" name="lcdBrightness" min="20" max="100"></label>
+        <div id="chimeControls" class="form" hidden>
+          <label>Bel saat orang masuk (GPIO15)
+            <select name="chimeMode" id="chimeMode" disabled>
+              <option value="0">Mati</option>
+              <option value="1">Melodi asli</option>
+              <option value="3" hidden>Melodi tinggi (2× frekuensi)</option>
+              <option value="4" hidden>Melodi sangat tinggi (3× frekuensi)</option>
+              <option value="2">Aktif · Dua pendek, satu panjang</option>
+            </select>
+          </label>
+          <button class="btn quiet" type="button" id="chimeTest" hidden>Uji bel sekali</button>
+        </div>
+        <label>Jeda sebelum dianggap kosong (detik)<input type="number" name="lampTimeout" min="0" max="3600"></label>
+        <label>Nolkan hitungan garis pintu bila radar kosong (menit, 0 = tidak)<input type="number" name="emptyResetMin" min="0" max="1440"></label>
+        <label>Jangkauan radar (mm)<input type="number" name="maxRange" step="100" min="500" max="6000"></label>
+        <label>Orang dihitung setelah terlihat (ms)<input type="number" name="confirmMs" step="100" min="0" max="10000"></label>
+        <label>Abaikan titik diam lebih dari (detik, 0 = tidak)<input type="number" name="staticGhostS" step="10" min="0" max="3600"></label>
+        <button class="btn light" type="submit">Simpan ke ESP32 1</button>
+        <button class="btn light" type="button" id="lcdTest" hidden>Uji layar LCD (24 detik)</button>
+      </form>
+      <form class="form" data-role="control">
+        <h4>ESP32 2 · Kontrol</h4>
+        <label>Ambang suhu panas (°C)<input type="number" name="fanTempOn" step="0.5" min="15" max="45"></label>
+        <label>Ambang ramai (orang; tanpa garis pintu radar maks 3)<input type="number" name="crowdCount" min="1" max="50"></label>
+        <label>Kipas pelan (%)<input type="number" name="fanSlow" min="0" max="100" step="5"></label>
+        <label>Kipas sedang (%)<input type="number" name="fanMid" min="0" max="100" step="5"></label>
+        <label>Kipas cepat (%)<input type="number" name="fanFast" min="0" max="100" step="5"></label>
+        <button class="btn light" type="submit">Simpan ke ESP32 2</button>
+      </form>
+      </div>
+    </details>
+
+    <section class="ai" id="prediksiAI" aria-labelledby="aiTitle">
+      <div class="ai-head">
+        <h2 id="aiTitle">Prediksi AI</h2>
+        <p id="aiNote" role="status" hidden></p>
+      </div>
+      <div class="ai-grid">
+        <article class="ai-measure" id="aiAktual" hidden>
+          <h3>Energi terukur hari ini <span id="aiSensor"></span></h3>
+          <dl class="ai-readings">
+            <div><dt>Energi tercatat</dt><dd id="aiWh">–</dd></div>
+            <div><dt>Daya saat ini</dt><dd id="aiWatt">–</dd></div>
+            <div><dt>5 menit terakhir</dt><dd id="aiLast">–</dd></div>
+          </dl>
+          <div id="aiHours" aria-hidden="true"></div>
+          <div class="ai-hours-key" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+          <p class="ai-detail" id="aiCoverage"></p>
+          <p class="ai-meta" id="aiTime"></p>
+        </article>
+        <article class="ai-card" data-topic="tren">
+          <h3>Prediksi energi 24 jam <span class="tag" hidden>Simulasi</span></h3>
+          <strong></strong>
+          <p class="ai-trend" aria-live="polite" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="naik" d="M4 17 10 11l4 4 6-7m0 0h-5m5 0v5"/><path class="stabil" d="M4 12h16m0 0-4-4m4 4-4 4"/><path class="turun" d="M4 7l6 6 4-4 6 7m0 0h-5m5 0v-5"/></svg>
+            <b></b>
+          </p>
+          <p class="ai-detail"></p>
+          <p class="ai-meta"></p>
+        </article>
+        <article class="ai-card" data-topic="kipas">
+          <h3>Saran kecepatan kipas <span class="tag" hidden>Simulasi</span></h3>
+          <strong></strong>
+          <div class="ai-bar" aria-hidden="true" hidden><i class="now"></i><i class="want"></i></div>
+          <p class="ai-bar-key" hidden><span class="ai-bar-now"></span><span class="ai-bar-want"></span></p>
+          <p class="ai-detail"></p>
+          <p class="ai-meta"></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="timeline" id="historyBox" tabindex="-1">
+      <div class="timeline-head">
+        <h2>Riwayat ruangan</h2>
+        <div class="seg" id="histRange" role="group" aria-label="Rentang waktu">
+          <button data-min="15">15 menit</button><button data-min="60" class="on">1 jam</button><button data-min="360">6 jam</button><button data-min="1440">24 jam</button>
+        </div>
+      </div>
+      <div class="charts">
+        <figure class="chart" data-key="in_count" data-unit="orang" data-title="Orang di dalam" data-step="1" data-color="green"></figure>
+        <figure class="chart" data-key="out_count" data-unit="orang" data-title="Orang di luar" data-step="1" data-color="slate"></figure>
+        <figure class="chart" data-key="temp" data-unit="°C" data-title="Suhu" data-color="ink"></figure>
+        <figure class="chart" data-key="power_mw" data-unit="W" data-scale="0.001" data-title="Daya lampu" data-color="teal"></figure>
+      </div>
+    </section>
+
+    <section class="log">
+      <h2>Kejadian terbaru</h2>
+      <ul class="events" id="events"></ul>
+    </section>
+  </main>
+
+  <main id="tab-data" class="tabpane" hidden>
+    <section class="data-intro">
+      <h2>Dataset sensor</h2>
+      <p class="lede">Setiap baris menggabungkan data radar ESP32 1 dengan suhu, daya lampu dan status kontrol ESP32 2. Data yang tidak tersedia dibiarkan kosong. Titik anomali tidak masuk dataset.</p>
+      <dl class="stats">
+        <div><dt>Baris tersimpan</dt><dd id="dRows">–</dd><dd class="sub" id="dRate"></dd></div>
+        <div><dt>Data pertama</dt><dd id="dFirst">–</dd></div>
+        <div><dt>Data terakhir</dt><dd id="dLast">–</dd></div>
+        <div><dt>Ukuran database</dt><dd id="dSize">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="sheet export-sheet">
+      <h2>Unduh data</h2>
+      <form id="exportForm" class="form export">
+        <div class="presets" role="group" aria-label="Rentang cepat">
+          <button type="button" data-h="1">1 jam terakhir</button><button type="button" data-h="24">24 jam</button>
+          <button type="button" data-h="168">7 hari</button><button type="button" data-h="all">Semua data</button>
+        </div>
+        <label>Dari<input type="datetime-local" name="from" step="1"></label>
+        <label>Sampai<input type="datetime-local" name="to" step="1"></label>
+        <label>Resolusi
+          <select name="bucket">
+            <option value="0">Setiap sampel</option>
+            <option value="5">Rata-rata per 5 detik</option>
+            <option value="10">Rata-rata per 10 detik</option>
+            <option value="60">Rata-rata per menit</option>
+            <option value="300">Rata-rata per 5 menit</option>
+            <option value="3600">Rata-rata per jam</option>
+          </select>
+        </label>
+        <label>Format
+          <select name="format"><option value="csv">CSV</option><option value="json">JSON</option></select>
+        </label>
+        <div class="cols"><div class="cols-label">Kolom yang diunduh</div><div id="colBoxes"></div></div>
+        <div class="export-actions">
+          <button type="button" class="btn quiet" id="previewBtn">Lihat 20 baris pertama</button>
+          <button type="submit" class="btn quiet">Unduh dataset sensor saja</button>
+          <button type="button" class="btn" id="bundleDl">Unduh semua sekaligus (ZIP)</button>
+        </div>
+        <p class="api bundle-note">ZIP berisi dataset sensor, lintasan orang berlabel, ringkasan per orang, catatan lintasan pintu (radar &amp; tanda operator),
+          dan hasil sesi uji pada rentang ini, plus penjelasan tiap file. Lintasan mengikuti pilihan "Hanya orang yang lewat pintu" di bawah.</p>
+        <p class="api">Untuk Python atau Colab, baca langsung dari alamat ini:<code id="apiUrl"></code></p>
+      </form>
+      <div class="table-scroll"><table class="tbl" id="previewTbl"></table></div>
+    </section>
+
+    <section class="sheet tracks-sheet">
+      <h2>Lintasan orang untuk prediksi masuk/keluar</h2>
+      <p class="muted tracks-lede">Setiap orang yang terlihat radar diberi nomor sendiri, lalu posisinya dicatat 10 kali per detik.
+        Setelah orang itu melewati pintu, semua titik sebelumnya diberi label <b>akan masuk</b> atau <b>akan keluar</b> beserta sisa
+        waktunya. Dengan begitu model bisa belajar menebak arah orang sebelum dia sampai di pintu. Rentang waktu dan format mengikuti pilihan di atas.</p>
+      <div class="tracks-bar">
+        <label class="check"><input type="checkbox" id="trkCrossed" checked> Hanya orang yang lewat pintu</label>
+        <span class="muted" id="trkStats"></span>
+        <span class="grow"></span>
+        <button type="button" class="btn quiet" id="trkLoad">Tampilkan orang</button>
+        <button type="button" class="btn quiet" id="trkPeopleDl">Unduh ringkasan per orang</button>
+        <button type="button" class="btn" id="trkDl">Unduh lintasan berlabel</button>
+      </div>
+      <div class="tracks">
+        <div class="trk-list"><table class="tbl" id="trkTbl"></table><p class="muted" id="trkNote"></p></div>
+        <div class="trk-view">
+          <p class="muted trk-empty" id="trkEmpty">Pilih orang di daftar untuk melihat lintasan dan waktunya.</p>
+          <div id="trkBody" hidden>
+            <div class="trk-head"><b id="trkTitle"></b><span class="muted" id="trkSub"></span></div>
+            <canvas id="trkCanvas" aria-label="Lintasan orang di denah radar"></canvas>
+            <div class="trk-play">
+              <button type="button" class="btn small quiet" id="trkPlay">Putar</button>
+              <input type="range" id="trkSlider" min="0" value="0" aria-label="Waktu">
+            </div>
+            <dl class="trk-read" id="trkRead"></dl>
+            <ul class="trk-key">
+              <li><i style="background:#3fb27f"></i>akan masuk</li><li><i style="background:#e8743b"></i>akan keluar</li>
+              <li><i style="background:#7d8590"></i>tidak lewat lagi</li><li><i class="dash"></i>radar sempat kehilangan</li>
+              <li><i style="background:#ec6cc0"></i>garis pintu</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <details class="trk-dict"><summary>Arti kolom lintasan</summary><div class="table-scroll"><table class="tbl dict" id="trkDict"></table></div></details>
+      <p class="api">Untuk Python atau Colab:<code id="trkApi"></code></p>
+    </section>
+
+    <section class="sheet">
+      <h2>Arti tiap kolom</h2>
+      <div class="table-scroll"><table class="tbl dict" id="dictTbl"></table></div>
+    </section>
+  </main>
+
+  <main id="tab-test" class="tabpane" hidden>
+    <section class="data-intro">
+      <h2>Pengujian</h2>
+      <p class="lede">Jalankan skenario, tandai setiap orang yang benar-benar masuk atau keluar, lalu bandingkan dengan hitungan radar. Semua sampel selama sesi diberi label skenario dan jumlah sebenarnya, jadi bisa langsung diunduh untuk tim AI.</p>
+    </section>
+
+    <section class="sheet" id="testSetup">
+      <h2>Mulai sesi</h2>
+      <form id="sessionForm" class="form export">
+        <label>Skenario
+          <select name="scenario" id="scenarioSel">
+            <option value="1">1 · Siang, ruangan kecil, 1 orang</option>
+            <option value="2">2 · Siang, ruangan kecil, 5 orang</option>
+            <option value="3">3 · Siang, ruangan luas, 1 orang</option>
+            <option value="4">4 · Siang, ruangan luas, 5 orang</option>
+            <option value="5">5 · Malam, ruangan kecil, 1 orang</option>
+            <option value="6">6 · Malam, ruangan kecil, 5 orang</option>
+            <option value="7">7 · Malam, ruangan luas, 1 orang</option>
+            <option value="8">8 · Malam, ruangan luas, 5 orang</option>
+            <option value="9">9 · Siang, ruangan kecil, 3 orang, suhu 20 menit</option>
+            <option value="10">10 · Malam, ruangan luas, 3 orang, suhu 20 menit</option>
+            <option value="">Bebas (tanpa nomor)</option>
+          </select>
+        </label>
+        <label>Jenis gerakan
+          <select name="activity">
+            <option value="jalan">Orang berjalan biasa</option>
+            <option value="lari">Orang berlari</option>
+            <option value="bersamaan">Dua orang masuk bersamaan (lari + jalan)</option>
+            <option value="diam">Orang diam di area sensor</option>
+            <option value="bergantian">Masuk dan keluar bergantian</option>
+            <option value="akurasi">Uji akurasi jumlah &amp; arah</option>
+            <option value="suhu">Amati perubahan suhu</option>
+            <option value="bebas">Lainnya</option>
+          </select>
+        </label>
+        <label>Waktu
+          <select name="time_of_day"><option value="siang">Siang</option><option value="malam">Malam</option></select>
+        </label>
+        <label>Ruangan
+          <select name="room_size"><option value="kecil">Kecil</option><option value="luas">Luas</option></select>
+        </label>
+        <label>Jumlah orang<input type="number" name="people" min="0" max="50"></label>
+        <label>Durasi (menit)<input type="number" name="duration_min" min="1" max="240" placeholder="berhenti manual"></label>
+        <label>Sudah di dalam saat mulai<input type="number" name="start_inside" min="0" max="50" value="0"></label>
+        <label>Suhu awal termometer (°C)<input type="number" name="temp_manual" step="0.1" placeholder="opsional"></label>
+        <label class="span-2">Catatan<input type="text" name="notes" maxlength="200" placeholder="mis. pintu terbuka, AC menyala"></label>
+        <p class="form-note span-2">Suhu sensor sekarang <b id="tempNow">–</b> °C, dicatat otomatis sebagai suhu awal saat sesi dimulai.</p>
+        <div class="export-actions"><button class="btn" type="submit">Mulai sesi</button></div>
+      </form>
+    </section>
+
+    <section class="sheet" id="testLive" hidden>
+      <div class="sheet-head">
+        <div><h2 id="liveTitle">Sesi</h2><p class="muted" id="liveMeta"></p></div>
+        <div class="timer"><span id="liveTimer">00:00</span><small id="liveTimerNote">berjalan</small></div>
+      </div>
+      <div class="test-grid">
+        <div class="marker">
+          <h3>Hitungan operator</h3>
+          <p class="muted">Tekan setiap kali ada orang yang benar-benar masuk atau keluar ruangan.</p>
+          <div class="tally-buttons">
+            <button class="tally" id="markIn">Masuk<kbd>↑</kbd></button>
+            <button class="tally" id="markOut">Keluar<kbd>↓</kbd></button>
+          </div>
+          <button class="btn quiet small" id="markUndo">Batalkan tanda terakhir</button>
+        </div>
+        <table class="compare">
+          <thead><tr><th></th><th>Operator</th><th>Radar</th></tr></thead>
+          <tbody>
+            <tr><th>Masuk</th><td id="cTruthIn">0</td><td id="cDetIn">0</td></tr>
+            <tr><th>Keluar</th><td id="cTruthOut">0</td><td id="cDetOut">0</td></tr>
+            <tr><th>Di dalam sekarang</th><td id="cTruthNow">0</td><td id="cDetNow">–</td></tr>
+          </tbody>
+        </table>
+        <dl class="readings test-read">
+          <div><dt>Suhu awal</dt><dd id="tStart">–</dd><dd class="sub" id="tManual"></dd></div>
+          <div><dt>Suhu sekarang</dt><dd id="tNow">–</dd><dd class="sub" id="tDelta"></dd></div>
+          <div><dt>Jumlah tepat</dt><dd id="aCount">–</dd><dd class="sub" id="aCountSub"></dd></div>
+          <div><dt>Arah benar</dt><dd id="aDir">–</dd><dd class="sub" id="aDirSub"></dd></div>
+        </dl>
+      </div>
+      <h3 class="sub-h">Lintasan terbaru</h3>
+      <div class="table-scroll"><table class="tbl" id="crossTbl"></table></div>
+      <form id="stopForm" class="stop-row">
+        <label>Jumlah orang sebenarnya di dalam saat selesai<input type="number" name="final_truth" min="0" max="50"></label>
+        <button class="btn danger" type="submit">Selesaikan sesi</button>
+      </form>
+    </section>
+
+    <section class="sheet">
+      <div class="sheet-head">
+        <h2>Hasil pengujian</h2>
+        <span class="head-actions">
+          <a class="btn quiet small" href="/api/sessions.csv" download>Unduh ringkasan CSV</a>
+          <a class="btn small" href="/api/bundle?session=all" download>Unduh semua sesi (ZIP)</a>
+        </span>
+      </div>
+      <div class="table-scroll"><table class="tbl" id="sessionTbl"></table></div>
+      <p class="api">Jumlah tepat: persentase waktu ketika jumlah orang di dalam menurut radar sama dengan hitungan operator. Arah benar: tanda operator yang cocok dengan lintasan radar berarah sama dalam 3 detik.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="recommendations.js"></script>
+  <script src="app.js"></script>
+  <script src="prediksi.js"></script>
+  <script src="firebase-status.js"></script>
+  <script src="test.js"></script>
+</body>
+</html>

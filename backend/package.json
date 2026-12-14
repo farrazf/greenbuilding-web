@@ -1,0 +1,20 @@
+{
+  "name": "greenbuilding-backend",
+  "version": "1.0.0",
+  "description": "Backend + dashboard Green Building Tim 03 (ESP32 + HLK-LD2450)",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "sim": "node simulator.js",
+    "demo": "node demo.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "serialport": "^12.0.0",
+    "ws": "^8.18.0"
+  }
+}

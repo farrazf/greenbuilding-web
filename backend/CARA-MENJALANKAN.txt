@@ -1,0 +1,12 @@
+Green Building Tim 03
+
+Gunakan Node.js 24. Jalankan perintah berikut dari folder backend.
+
+1. Instal dependensi dengan npm ci.
+2. Untuk simulator, gunakan npm run demo dan buka http://127.0.0.1:3103.
+3. Untuk ESP32, salin .env.example ke .env dan isi DEVICE_TOKEN sesuai
+   konfigurasi kedua papan. Jalankan npm start dan buka http://localhost:3000.
+
+SERIAL_PORT menerima auto, off atau daftar port yang dipisahkan koma.
+SAMPLE_MS mengatur interval pencatatan dalam milidetik. DB_PATH menentukan
+lokasi database SQLite untuk alat. Simulator memakai data/demo.db.

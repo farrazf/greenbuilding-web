@@ -1,0 +1,86 @@
+[
+  {
+    "masukan": {
+      "tanggal": "2025-12-29",
+      "wh_kemarin": 20,
+      "tutup_terjadwal": 0,
+      "jam_lengkap": 24
+    },
+    "keluaran": {
+      "status": "ok",
+      "mode": "simulasi",
+      "zona": "Asia/Jakarta",
+      "mulai": "2025-12-29T00:00:00+07:00",
+      "sampai_eksklusif": "2025-12-30T00:00:00+07:00",
+      "horizon_jam": 24,
+      "model": "RF dengan kalender",
+      "sebelumnya_wh": 20,
+      "batas_bawah_wh": 18.0,
+      "batas_atas_wh": 22.0,
+      "prediksi": "Naik"
+    }
+  },
+  {
+    "masukan": {
+      "tanggal": "2025-12-29",
+      "wh_kemarin": 20,
+      "tutup_terjadwal": 1,
+      "jam_lengkap": 24
+    },
+    "keluaran": {
+      "status": "ok",
+      "mode": "simulasi",
+      "zona": "Asia/Jakarta",
+      "mulai": "2025-12-29T00:00:00+07:00",
+      "sampai_eksklusif": "2025-12-30T00:00:00+07:00",
+      "horizon_jam": 24,
+      "model": "RF dengan kalender",
+      "sebelumnya_wh": 20,
+      "batas_bawah_wh": 18.0,
+      "batas_atas_wh": 22.0,
+      "prediksi": "Turun"
+    }
+  },
+  {
+    "masukan": {
+      "tanggal": "2025-12-29",
+      "wh_kemarin": 20,
+      "tutup_terjadwal": null,
+      "jam_lengkap": 24
+    },
+    "keluaran": {
+      "status": "ok",
+      "mode": "simulasi",
+      "zona": "Asia/Jakarta",
+      "mulai": "2025-12-29T00:00:00+07:00",
+      "sampai_eksklusif": "2025-12-30T00:00:00+07:00",
+      "horizon_jam": 24,
+      "model": "RF tanpa kalender",
+      "sebelumnya_wh": 20,
+      "batas_bawah_wh": 18.0,
+      "batas_atas_wh": 22.0,
+      "prediksi": "Naik"
+    }
+  },
+  {
+    "masukan": {
+      "tanggal": "2025-12-29",
+      "wh_kemarin": null,
+      "tutup_terjadwal": null,
+      "jam_lengkap": 17
+    },
+    "keluaran": {
+      "status": "riwayat_belum_lengkap",
+      "mode": "simulasi",
+      "zona": "Asia/Jakarta",
+      "mulai": "2025-12-29T00:00:00+07:00",
+      "sampai_eksklusif": "2025-12-30T00:00:00+07:00",
+      "horizon_jam": 24,
+      "model": null,
+      "sebelumnya_wh": null,
+      "batas_bawah_wh": null,
+      "batas_atas_wh": null,
+      "prediksi": null
+    }
+  }
+]

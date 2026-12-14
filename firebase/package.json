@@ -1,0 +1,19 @@
+{
+  "name": "greenbuilding-firebase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sinkronisasi satu arah dari GreenBuilding ke Firebase Realtime Database",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "preview": "node sinkron.js preview",
+    "emulator": "node sinkron.js emulator",
+    "sync:once": "node sinkron.js sekali",
+    "sync": "node sinkron.js sinkron",
+    "test": "node --test sinkron.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "14.6.0"
+  }
+}

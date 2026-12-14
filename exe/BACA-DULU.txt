@@ -1,0 +1,11 @@
+Green Building Tim 03 untuk Windows
+
+Ekstrak paket ke direktori yang dapat ditulis. Gunakan hanya hasil build
+dari sumber tepercaya. Paket dapat memuat konfigurasi perangkat.
+
+Jalankan GreenBuilding.exe dan buka http://localhost:3000. Biarkan
+terminal backend terbuka. Periksa status radar dan kontrol pada dashboard.
+Gunakan kabel data USB atau jaringan lokal privat yang sama dengan ESP32.
+
+Riwayat disimpan di GreenBuilding-data di samping aplikasi. Konfigurasi
+opsional dibaca dari GreenBuilding.env di direktori yang sama saat startup.
